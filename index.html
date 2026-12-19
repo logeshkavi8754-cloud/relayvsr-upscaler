@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RelayVSR Studio</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #10131c;
+    color: white;
+}
+
+.container {
+    max-width: 850px;
+    margin: 65px auto;
+    padding: 30px;
+}
+
+h1 {
+    text-align: center;
+    font-size: 34px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #9ba5b8;
+    margin-bottom: 40px;
+}
+
+.card {
+    background: #1b2130;
+    padding: 25px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+}
+
+.upload {
+    border: 2px dashed #6575ff;
+    border-radius: 12px;
+    padding: 45px 15px;
+    text-align: center;
+    cursor: pointer;
+}
+
+input[type="file"] {
+    margin-top: 20px;
+}
+
+label {
+    display: block;
+    margin: 20px 0 10px;
+    color: #bfc7d8;
+}
+
+select, button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    border: none;
+    font-size: 16px;
+}
+
+select {
+    background: #292f40;
+    color: white;
+}
+
+button {
+    background: #6575ff;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 25px;
+}
+
+button:hover {
+    background: #8190ff;
+}
+
+#filename {
+    color: #aab7ff;
+    margin-top: 15px;
+}
+
+.status {
+    text-align: center;
+    color: #aeb8ca;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>⚡ RelayVSR Studio</h1>
+
+<p class="subtitle">
+AI Video Upscaling Dashboard
+</p>
+
+<div class="card">
+
+<h2>Upload Your Video</h2>
+
+<div class="upload">
+
+<p>📁 Select your video</p>
+
+<input type="file" id="video" accept="video/*">
+
+<p id="filename">No video selected</p>
+
+</div>
+
+<label>AI Model</label>
+
+<select id="model">
+<option value="flash">RelayVSR Flash</option>
+<option value="wan">RelayVSR WAN</option>
+</select>
+
+<label>Output Resolution</label>
+
+<select id="resolution">
+<option value="1080p">1080p</option>
+<option value="4k">4K</option>
+</select>
+
+<button onclick="startProcess()">
+Start Upscaling
+</button>
+
+<div class="status" id="status">
+Waiting for video...
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const video = document.getElementById("video");
+
+video.addEventListener("change", function() {
+
+    if (this.files.length > 0) {
+        document.getElementById("filename").textContent =
+        this.files[0].name;
+    }
+
+});
+
+function startProcess() {
+
+    if (!video.files.length) {
+        alert("Please select a video first!");
+        return;
+    }
+
+    document.getElementById("status").textContent =
+    "Backend connection not configured yet.";
+
+}
+
+</script>
+
+</body>
+</html>
