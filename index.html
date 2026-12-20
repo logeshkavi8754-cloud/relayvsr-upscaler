@@ -1,335 +1,44 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RelayVSR Studio</title>
-
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RelayVSR Studio</title>
 <style>
-* { box-sizing: border-box; }
-
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #10131c;
-    color: white;
-}
-
-.container {
-    max-width: 850px;
-    margin: 65px auto;
-    padding: 30px;
-}
-
-h1, .subtitle { text-align: center; }
-
-.subtitle {
-    color: #9ba5b8;
-    margin-bottom: 40px;
-}
-
-.card {
-    background: #1b2130;
-    padding: 25px;
-    border-radius: 15px;
-}
-
-.upload {
-    border: 2px dashed #6575ff;
-    border-radius: 12px;
-    padding: 45px 15px;
-    text-align: center;
-}
-
-input[type="file"] { margin-top: 20px; }
-
-label {
-    display: block;
-    margin: 20px 0 10px;
-    color: #bfc7d8;
-}
-
-select, button {
-    width: 100%;
-    padding: 14px;
-    border-radius: 8px;
-    border: none;
-    font-size: 16px;
-}
-
-select {
-    background: #292f40;
-    color: white;
-}
-
-button {
-    background: #6575ff;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-    margin-top: 25px;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-#filename {
-    color: #aab7ff;
-    margin-top: 15px;
-}
-
-.status {
-    text-align: center;
-    color: #aeb8ca;
-    margin-top: 20px;
-    line-height: 1.6;
-}
-
-#output {
-    display: none;
-    margin-top: 20px;
-    text-align: center;
-}
-
-#output a {
-    color: #9baaff;
-    font-weight: bold;
-}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<h1>⚡ RelayVSR Studio</h1>
-
-<p class="subtitle">AI Video Upscaling Dashboard</p>
-
-<div class="card">
-
-<h2>Upload Your Video</h2>
-
-<div class="upload">
-
-<p>📁 Select your video</p>
-
-<input type="file" id="video" accept="video/*">
-
-<p id="filename">No video selected</p>
-
-</div>
-
-<label>AI Model</label>
-
-<select id="model">
-<option value="flash">RelayVSR Flash</option>
-<option value="wan">RelayVSR WAN</option>
-</select>
-
-<label>Output Resolution</label>
-
-<select id="resolution">
-<option value="1080p">1080p</option>
-<option value="4k">4K</option>
-</select>
-
-<button id="startButton" onclick="startProcess()">
-Start Upscaling
-</button>
-
-<div class="status" id="status">
-Waiting for video...
-</div>
-
-<div id="output">
-<a id="downloadLink" href="#" target="_blank">
-Download Upscaled Video
-</a>
-</div>
-
-</div>
-</div>
-
+*{box-sizing:border-box}body{margin:0;background:#10131c;color:#fff;font-family:Arial,sans-serif}.container{max-width:850px;margin:55px auto;padding:24px}h1,.subtitle{text-align:center}.subtitle{color:#9ba5b8;margin-bottom:34px}.card{background:#1b2130;padding:25px;border-radius:15px}.upload{border:2px dashed #6575ff;border-radius:12px;padding:38px 15px;text-align:center}input{margin-top:18px;max-width:100%}label{display:block;margin:20px 0 10px;color:#bfc7d8}select,button{width:100%;padding:14px;border:0;border-radius:8px;font-size:16px}select{background:#292f40;color:white}button{background:#6575ff;color:white;font-weight:bold;cursor:pointer;margin-top:25px}button:disabled{opacity:.55;cursor:wait}#filename{color:#aab7ff;overflow-wrap:anywhere}.status{text-align:center;color:#c4cce0;margin-top:20px;white-space:pre-wrap;overflow-wrap:anywhere}.note{color:#929db2;font-size:13px;line-height:1.5}#download{display:none;text-align:center;margin-top:18px}#download a{display:inline-block;background:#16875b;color:white;padding:13px 22px;border-radius:8px;text-decoration:none;font-weight:bold}
+</style></head><body><div class="container"><h1>⚡ RelayVSR Studio</h1><p class="subtitle">AI Video Upscaling Dashboard</p><div class="card">
+<h2>Upload Your Video</h2><div class="upload"><p>📁 Select your video</p><input type="file" id="video" accept="video/*"><p id="filename">No video selected</p></div>
+<label for="resolution">Output Resolution</label><select id="resolution"><option value="1080p">1080p</option><option value="4k">4K</option></select>
+<p class="note">RelayVSR uses Flash + Wan collaboration internally and produces 4× output. The selected resolution is applied after restoration. Original audio is retained when available.</p>
+<button id="startBtn" onclick="startProcess()">Start Upscaling</button><div class="status" id="status">Waiting for video...</div><div id="download"><a id="downloadLink" href="#" target="_blank" rel="noopener">Download Upscaled Video</a></div>
+</div></div>
 <script>
-
-const API = "https://relayvsr-api.logeshkavi8754.workers.dev";
-
-const video = document.getElementById("video");
-const statusBox = document.getElementById("status");
-const startButton = document.getElementById("startButton");
-
-let token = "";
-
-video.addEventListener("change", function () {
-    if (this.files.length > 0) {
-        document.getElementById("filename").textContent =
-            this.files[0].name;
-
-        statusBox.textContent = "Video selected. Ready to upload.";
-    }
-});
-
-async function apiRequest(path, data) {
-
-    const response = await fetch(API + path, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + token
-        },
-        body: JSON.stringify(data)
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            result.error || result.details?.error || "API request failed"
-        );
-    }
-
-    return result;
+const API="https://relayvsr-api.logeshkavi8754.workers.dev";
+const fileInput=document.getElementById("video"),statusBox=document.getElementById("status"),startBtn=document.getElementById("startBtn");
+let selectedFile=null;
+fileInput.addEventListener("change",()=>{selectedFile=fileInput.files?.[0]||null;document.getElementById("filename").textContent=selectedFile?selectedFile.name:"No video selected";statusBox.textContent=selectedFile?"Video selected. Ready to upscale.":"Waiting for video.";document.getElementById("download").style.display="none";});
+async function post(path,token,payload){const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||d.details?.error||`Request failed (${r.status})`);return d;}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function startProcess(){
+ if(!selectedFile){alert("Please select a video first.");return;}
+ const token=prompt("Enter your APP_API_TOKEN:");if(!token){statusBox.textContent="Cancelled. No GPU job started.";return;}
+ startBtn.disabled=true;document.getElementById("download").style.display="none";
+ try{
+  statusBox.textContent="1/4 Getting secure upload link...";
+  const up=await post("/api/upload-url",token,{filename:selectedFile.name});
+  if(!up.upload_url||!up.input_key)throw new Error("Upload link response incomplete.");
+  statusBox.textContent="2/4 Uploading video securely to R2...";
+  const put=await fetch(up.upload_url,{method:"PUT",headers:{"Content-Type":selectedFile.type||"video/mp4"},body:selectedFile});
+  if(!put.ok)throw new Error(`R2 upload failed (${put.status}).`);
+  statusBox.textContent="3/4 Starting RunPod GPU job...";
+  const job=await post("/api/start",token,{input_key:up.input_key,resolution:document.getElementById("resolution").value});
+  if(!job.job_id||!job.output_key)throw new Error("RunPod did not return a job ID.");
+  statusBox.textContent="GPU job queued. Waiting for a worker...";
+  let last="",deadline=Date.now()+12*60*60*1000;
+  while(Date.now()<deadline){
+   await sleep(10000);
+   const s=await post("/api/status",token,{job_id:job.job_id,output_key:job.output_key});
+   if(s.status!==last){last=s.status;statusBox.textContent="RunPod status: "+s.status;}
+   if(s.status==="COMPLETED"){if(!s.output_url)throw new Error("Completed, but download link is missing.");document.getElementById("downloadLink").href=s.output_url;document.getElementById("download").style.display="block";statusBox.textContent="Upscaling completed successfully!";return;}
+   if(["FAILED","CANCELLED","TIMED_OUT"].includes(s.status))throw new Error(s.error||`RunPod job ${s.status.toLowerCase()}.`);
+  }
+  throw new Error("Status polling timed out. Check the RunPod job; it may still be running.");
+ }catch(e){statusBox.textContent="Error: "+(e.message||String(e));}finally{startBtn.disabled=false;}
 }
-
-async function startProcess() {
-
-    if (!video.files.length) {
-        alert("Please select a video first!");
-        return;
-    }
-
-    token = prompt("Enter your APP_API_TOKEN:");
-
-    if (!token) {
-        statusBox.textContent = "Cancelled.";
-        return;
-    }
-
-    const file = video.files[0];
-
-    startButton.disabled = true;
-    document.getElementById("output").style.display = "none";
-
-    try {
-
-        // STEP 1: Get secure R2 upload URL
-
-        statusBox.textContent = "Getting secure upload link...";
-
-        const uploadData = await apiRequest(
-            "/api/upload-url",
-            { filename: file.name }
-        );
-
-        // STEP 2: Upload video to R2
-
-        statusBox.textContent = "Uploading video to R2...";
-
-        const uploadResponse = await fetch(
-            uploadData.upload_url,
-            {
-                method: "PUT",
-                headers: {
-                    "Content-Type": file.type || "video/mp4"
-                },
-                body: file
-            }
-        );
-
-        if (!uploadResponse.ok) {
-            throw new Error(
-                "R2 upload failed: " + uploadResponse.status
-            );
-        }
-
-        // STEP 3: Start RunPod job
-
-        statusBox.textContent =
-            "Upload successful. Starting GPU processing...";
-
-        const job = await apiRequest(
-            "/api/start",
-            {
-                input_key: uploadData.input_key
-            }
-        );
-
-        if (!job.job_id || !job.output_key) {
-            throw new Error("Invalid GPU job response.");
-        }
-
-        statusBox.textContent =
-            "GPU job started. Job ID: " + job.job_id;
-
-        // STEP 4: Monitor job
-
-        await monitorJob(job.job_id, job.output_key);
-
-    } catch (error) {
-
-        statusBox.textContent = "Error: " + error.message;
-
-        startButton.disabled = false;
-    }
-}
-
-async function monitorJob(jobId, outputKey) {
-
-    const terminalStates = [
-        "COMPLETED",
-        "FAILED",
-        "CANCELLED",
-        "TIMED_OUT"
-    ];
-
-    while (true) {
-
-        await new Promise(resolve => setTimeout(resolve, 5000));
-
-        const result = await apiRequest(
-            "/api/status",
-            {
-                job_id: jobId,
-                output_key: outputKey
-            }
-        );
-
-        statusBox.textContent =
-            "GPU Status: " + result.status;
-
-        if (result.status === "COMPLETED") {
-
-            if (!result.output_url) {
-                throw new Error("Output URL is not available.");
-            }
-
-            statusBox.textContent =
-                "Upscaling completed successfully!";
-
-            const link = document.getElementById("downloadLink");
-
-            link.href = result.output_url;
-
-            document.getElementById("output").style.display = "block";
-
-            startButton.disabled = false;
-
-            return;
-        }
-
-        if (terminalStates.includes(result.status)) {
-
-            throw new Error(
-                result.error || "GPU processing " + result.status
-            );
-        }
-    }
-}
-
-</script>
-
-</body>
-</html>
+</script></body></html>
