@@ -150,26 +150,72 @@ Waiting for video...
 <script>
 
 const video = document.getElementById("video");
+const statusBox = document.getElementById("status");
 
-video.addEventListener("change", function() {
-
+video.addEventListener("change", function () {
     if (this.files.length > 0) {
         document.getElementById("filename").textContent =
-        this.files[0].name;
+            this.files[0].name;
+        statusBox.textContent = "Video selected. Ready to upload.";
     }
-
 });
 
-function startProcess() {
-
+async function startProcess() {
     if (!video.files.length) {
         alert("Please select a video first!");
         return;
     }
 
-    document.getElementById("status").textContent =
-    "Backend connection not configured yet.";
+    const file = video.files[0];
+    const token = prompt("Enter your APP_API_TOKEN:");
 
+    if (!token) {
+        statusBox.textContent = "Upload cancelled.";
+        return;
+    }
+
+    const API = "https://relayvsr-api.logeshkavi8754.workers.dev";
+
+    try {
+        statusBox.textContent = "Getting secure upload link...";
+
+        const linkResponse = await fetch(API + "/api/upload-url", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+                filename: file.name
+            })
+        });
+
+        const linkData = await linkResponse.json();
+
+        if (!linkResponse.ok) {
+            throw new Error(linkData.error || "Could not get upload link");
+        }
+
+        statusBox.textContent = "Uploading video to R2...";
+
+        const uploadResponse = await fetch(linkData.upload_url, {
+            method: "PUT",
+            headers: {
+                "Content-Type": file.type || "video/mp4"
+            },
+            body: file
+        });
+
+        if (!uploadResponse.ok) {
+            throw new Error("R2 upload failed: " + uploadResponse.status);
+        }
+
+        statusBox.textContent =
+            "Upload successful! Video is safely stored in R2. GPU not started.";
+
+    } catch (error) {
+        statusBox.textContent = "Upload error: " + error.message;
+    }
 }
 
 </script>
